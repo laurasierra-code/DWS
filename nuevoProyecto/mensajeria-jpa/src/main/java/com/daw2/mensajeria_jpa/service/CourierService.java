@@ -19,8 +19,8 @@ public class CourierService {
 
     // CREATE
     @Transactional
-    public Courier create(String name, String email, VehicleType vehicleType) {
-        Courier courier = new Courier(name, email, vehicleType);
+    public Courier create(String name, String email, VehicleType vehicleType,String city,Double rating) {
+        Courier courier = new Courier(name, email, vehicleType, city, rating);
         return courierRepository.save(courier);
     }
 
