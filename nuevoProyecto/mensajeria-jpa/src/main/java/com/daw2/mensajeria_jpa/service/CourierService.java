@@ -1,8 +1,14 @@
 package com.daw2.mensajeria_jpa.service;
 
+import com.daw2.mensajeria_jpa.dto.CourierResponse;
 import com.daw2.mensajeria_jpa.model.Courier;
 import com.daw2.mensajeria_jpa.model.VehicleType;
 import com.daw2.mensajeria_jpa.repository.CourierRepository;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,4 +60,21 @@ public class CourierService {
 
         courierRepository.deleteById(id);
     }
+
+    @Transactional(readOnly = true)
+    public Page<CourierResponse> getCouriersPaginated(String city, int page, int size, String sortBy, String direction) {
+        // 1. Configurar ordenación
+        Sort sort = direction.equalsIgnoreCase("desc") 
+                ? Sort.by(sortBy).descending() 
+                : Sort.by(sortBy).ascending();
+
+        // 2. Crear Pageable (página, tamaño, orden)
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        // 3. Consultar y mapear Page<Courier> -> Page<CourierResponse>
+        Page<Courier> courierPage = courierRepository.findByCity(city, pageable);
+        
+        return courierPage.map(CourierResponse::fromEntity);
+    }
+
 }
