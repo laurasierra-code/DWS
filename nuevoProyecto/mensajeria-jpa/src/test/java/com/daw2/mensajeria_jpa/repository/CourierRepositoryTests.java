@@ -41,7 +41,7 @@ class CourierRepositoryTests {
         entityManager.persist(courier1);
         entityManager.persist(courier2);
         entityManager.persist(courier3);
-        entityManager.flush();
+        entityManager.flush(); //fuerza la escritura en H2, obliga a que esté en la base de datos
     }
 
     @Test
