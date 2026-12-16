@@ -3,7 +3,11 @@ package com.daw2.mensajeria_jpa.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 @Entity
 @Table(name = "couriers")
@@ -35,6 +39,26 @@ public class Courier {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    // 1. @OneToMany (Lado inverso)
+    // cascade = ALL propaga persist/remove al guardar o borrar el Courier
+    // orphanRemoval = true elimina de MySQL cualquier Delivery que se quite de esta lista
+    @OneToMany(mappedBy = "courier", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Delivery> deliveries = new ArrayList<>();
+
+    // 2. @OneToOne (Lado inverso)
+    @OneToOne(mappedBy = "courier", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private CourierLicense license;
+
+    // 3. @ManyToMany (Lado propietario mediante tabla intermedia 'courier_zones')
+    @ManyToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinTable(
+        name = "courier_zones",
+        joinColumns = @JoinColumn(name = "courier_id"),
+        inverseJoinColumns = @JoinColumn(name = "zone_id")
+    )
+    private Set<DeliveryZone> zones = new HashSet<>();
+
+
     protected Courier() {
     }
 
@@ -47,6 +71,40 @@ public class Courier {
         this.active = true;
         this.createdAt = LocalDateTime.now();
     }
+
+    // --- MÉTODOS HELPER PARA SINCRONIZACIÓN BIDIRECCIONAL ---
+
+    public void addDelivery(Delivery delivery) {
+        deliveries.add(delivery);
+        delivery.setCourier(this);
+    }
+
+    public void removeDelivery(Delivery delivery) {
+        deliveries.remove(delivery);
+        delivery.setCourier(null);
+    }
+
+    public void assignLicense(CourierLicense license) {
+        if (license == null) {
+            if (this.license != null) {
+                this.license.setCourier(null);
+            }
+        } else {
+            license.setCourier(this);
+        }
+        this.license = license;
+    }
+
+    public void addZone(DeliveryZone zone) {
+        zones.add(zone);
+        zone.getCouriers().add(this);
+    }
+
+    public void removeZone(DeliveryZone zone) {
+        zones.remove(zone);
+        zone.getCouriers().remove(this);
+    }
+
 
     // Getters y Setters
     public Long getId() { return id; }
@@ -63,6 +121,9 @@ public class Courier {
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public List<Delivery> getDeliveries() { return deliveries; }
+    public CourierLicense getLicense() { return license; }
+    public Set<DeliveryZone> getZones() { return zones; }
 
     @Override
     public String toString() {
