@@ -6,6 +6,7 @@ import com.daw2.mensajeria_jpa.model.VehicleType;
 
 import java.util.Optional;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -18,6 +19,13 @@ import java.util.List;
 
 
 public interface CourierRepository extends JpaRepository<Courier, Long> {
+
+    @Query("SELECT c FROM Courier c LEFT JOIN FETCH c.deliveries")
+    List<Courier> findAllWithDeliveriesJoinFetch();
+
+    @EntityGraph(attributePaths = "deliveries")
+    @Query("SELECT c FROM Courier c")
+    List<Courier> findAllWithDeliveriesEntityGraph();
 
     // 1. Buscar por email exacto
     Optional<Courier> findByEmail(String email);;
